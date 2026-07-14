@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self';
+             script-src 'self';
+             style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
+             font-src 'self' https://fonts.gstatic.com;
+             img-src 'self' data: https://cdn.jsdelivr.net https://assets.coincap.io;
+             connect-src 'self' https://data-api.binance.vision https://api.binance.com https://open.er-api.com wss://data-stream.binance.vision wss://stream.binance.com:9443 wss://stream.binance.com:443;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORÁCULO — Terminal Cripto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Capas de ambiente -->
+  <div class="bg">
+    <div class="bg-aurora"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-scan"></div>
+    <div class="bg-grain"></div>
+    <div class="bg-vignette"></div>
+  </div>
+
+  <!-- Barra superior (zona arrastrable de la ventana) -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <span class="brand-eye"></span>
+      </div>
+      <div class="brand-text">
+        <h1>ORÁCULO</h1>
+        <span class="brand-sub">TERMINAL DE VIGILANCIA · v1.0</span>
+      </div>
+    </div>
+
+    <div class="topbar-meta">
+      <div class="stat-chip">
+        <span class="stat-label">ACTIVOS</span>
+        <span class="stat-value" id="stat-coins">0</span>
+      </div>
+      <div class="stat-chip">
+        <span class="stat-label">ALERTAS</span>
+        <span class="stat-value" id="stat-alerts">0</span>
+      </div>
+      <div class="stat-chip clock">
+        <span class="stat-label">HORA</span>
+        <span class="stat-value" id="clock">--:--:--</span>
+      </div>
+      <div class="conn" id="conn" data-state="off" title="Estado de conexión">
+        <span class="conn-dot"></span>
+        <span class="conn-label" id="conn-label">SIN CONEXIÓN</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="btn-strategy" title="Estrategia en vivo">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="btn btn-ghost" id="btn-trading" title="Auto-trading / Bitso">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>
+      </button>
+      <button class="btn btn-ghost" id="btn-settings" title="Ajustes">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+          <circle cx="12" cy="12" r="3.2"/>
+          <path d="M19.4 13.5a7.8 7.8 0 0 0 0-3l1.7-1.3-1.8-3.1-2 .8a7.6 7.6 0 0 0-2.6-1.5L14.1 2H9.9l-.3 2.4A7.6 7.6 0 0 0 7 5.9l-2-.8-1.8 3.1 1.7 1.3a7.8 7.8 0 0 0 0 3l-1.7 1.3 1.8 3.1 2-.8a7.6 7.6 0 0 0 2.6 1.5l.3 2.4h4.2l.3-2.4a7.6 7.6 0 0 0 2.6-1.5l2 .8 1.8-3.1z"/>
+        </svg>
+      </button>
+      <button class="btn btn-primary" id="btn-add">
+        <span class="btn-plus">+</span> AÑADIR ACTIVO
+      </button>
+    </div>
+  </header>
+
+  <!-- Cinta de cotizaciones -->
+  <div class="tape" id="tape">
+    <div class="tape-track" id="tape-track"></div>
+  </div>
+
+  <!-- Cuadrícula principal -->
+  <main class="stage">
+    <!-- Panel de patrimonio -->
+    <section class="portfolio" id="portfolio">
+      <div class="pf-top">
+        <div class="pf-headline">
+          <div class="pf-label">PATRIMONIO TOTAL · <span id="pf-src">manual</span></div>
+          <div class="pf-total" id="pf-total">—</div>
+          <div class="pf-sub">
+            <span class="pf-pl" id="pf-pl">—</span>
+            <span class="pf-24" id="pf-24">24h —</span>
+          </div>
+        </div>
+        <div class="pf-controls">
+          <div class="ccy-toggle" id="src-toggle" title="Fuente del patrimonio: real (Bitso) o manual">
+            <button class="ccy-opt" data-src="real">REAL</button>
+            <button class="ccy-opt active" data-src="manual">MANUAL</button>
+          </div>
+          <div class="ccy-toggle" id="ccy-toggle" title="Cambiar moneda">
+            <button class="ccy-opt active" data-c="MXN">MXN</button>
+            <button class="ccy-opt" data-c="USD">USD</button>
+          </div>
+          <button class="btn btn-ghost pf-edit" id="btn-portfolio">✎ EDITAR CARTERA</button>
+        </div>
+      </div>
+      <div class="pf-alloc" id="pf-alloc"></div>
+      <div class="pf-legend" id="pf-legend"></div>
+    </section>
+
+    <section class="grid" id="grid"></section>
+
+    <div class="empty" id="empty" hidden>
+      <div class="empty-orb"></div>
+      <h2>El oráculo está en silencio</h2>
+      <p>Añade tu primera criptomoneda para empezar a vigilar el mercado en tiempo real.</p>
+      <button class="btn btn-primary" id="btn-add-empty"><span class="btn-plus">+</span> AÑADIR ACTIVO</button>
+    </div>
+  </main>
+
+  <!-- Contenedor de notificaciones flotantes -->
+  <div class="toasts" id="toasts"></div>
+
+  <!-- ====== MODAL: Añadir activo ====== -->
+  <div class="modal" id="modal-add" hidden>
+    <div class="modal-backdrop" data-close="modal-add"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Añadir activo">
+      <div class="modal-head">
+        <h3>AÑADIR ACTIVO</h3>
+        <button class="modal-x" data-close="modal-add" aria-label="Cerrar">×</button>
+      </div>
+      <div class="search-wrap">
+        <svg class="search-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input id="search-input" class="search-input" type="text" placeholder="Busca: BTC, ETH, SOL, DOGE…" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="search-results" id="search-results"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Nueva alerta ====== -->
+  <div class="modal" id="modal-alert" hidden>
+    <div class="modal-backdrop" data-close="modal-alert"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Nueva alerta">
+      <div class="modal-head">
+        <h3>NUEVA ALERTA</h3>
+        <button class="modal-x" data-close="modal-alert" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="alert-coin" id="alert-coin">
+        <div class="coin-avatar" id="alert-avatar"><span class="monogram"></span></div>
+        <div>
+          <div class="alert-coin-sym" id="alert-coin-sym">—</div>
+          <div class="alert-coin-price">Precio actual: <span id="alert-coin-price">—</span></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>CONDICIÓN</label>
+        <div class="seg" id="alert-dir">
+          <button type="button" class="seg-btn active" data-dir="above">▲ Suba a ≥</button>
+          <button type="button" class="seg-btn" data-dir="below">▼ Baje a ≤</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>PRECIO OBJETIVO (USDT)</label>
+        <div class="price-input">
+          <span class="price-prefix">$</span>
+          <input id="alert-price" type="number" step="any" inputmode="decimal" placeholder="0.00" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>ACCIÓN SUGERIDA</label>
+        <div class="seg" id="alert-action">
+          <button type="button" class="seg-btn act-sell active" data-action="SELL">VENDER</button>
+          <button type="button" class="seg-btn act-buy" data-action="BUY">COMPRAR</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>NOTA (opcional)</label>
+        <input id="alert-note" class="text-input" type="text" maxlength="80" placeholder="Ej. tomar ganancias / promediar…" />
+      </div>
+
+      <button class="btn btn-primary btn-block" id="alert-create">ARMAR ALERTA</button>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Mi cartera ====== -->
+  <div class="modal" id="modal-portfolio" hidden>
+    <div class="modal-backdrop" data-close="modal-portfolio"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Editar cartera">
+      <div class="modal-head">
+        <h3>MI CARTERA</h3>
+        <button class="modal-x" data-close="modal-portfolio" aria-label="Cerrar">×</button>
+      </div>
+      <p class="pf-hint">Ajusta cuánto tienes de cada activo. El valor se calcula en vivo con el precio de mercado.</p>
+      <div class="tr-row2" style="margin:0 0 14px"><button class="btn btn-ghost" id="pf-sync">⟳ Traer saldos reales de Bitso</button><span class="tr-hint" id="pf-sync-msg"></span></div>
+      <div class="pf-rows" id="pf-rows"></div>
+      <div class="field">
+        <label>INVERTIDO TOTAL (MXN)</label>
+        <div class="price-input"><span class="price-prefix">$</span><input id="pf-invertido" type="number" step="any" placeholder="3075" /></div>
+      </div>
+      <div class="field">
+        <label>TIPO DE CAMBIO (MXN por 1 USD)</label>
+        <div class="price-input"><span class="price-prefix">$</span><input id="pf-fx" type="number" step="any" placeholder="17.32" /></div>
+      </div>
+      <button class="btn btn-primary btn-block" id="pf-save">GUARDAR CARTERA</button>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Gráfica ampliada (velas) ====== -->
+  <div class="modal modal-chart" id="modal-chart" hidden>
+    <div class="modal-backdrop" data-close="modal-chart"></div>
+    <div class="modal-card chart-card" role="dialog" aria-modal="true" aria-label="Gráfica ampliada">
+      <div class="chart-modal-head">
+        <div class="chart-modal-id">
+          <div class="coin-avatar" id="chart-avatar"><span class="monogram"></span></div>
+          <div class="chart-modal-meta">
+            <div class="chart-modal-sym" id="chart-sym">—</div>
+            <div class="chart-modal-name" id="chart-name">—</div>
+          </div>
+          <div class="chart-modal-price">
+            <span id="chart-price">—</span>
+            <span class="pct" id="chart-pct">—</span>
+          </div>
+        </div>
+        <div class="chart-modal-actions">
+          <button class="chart-tool" id="chart-capture" title="Guardar gráfica como PNG">⤓ PNG</button>
+          <button class="modal-x" data-close="modal-chart" aria-label="Cerrar">×</button>
+        </div>
+      </div>
+      <div class="chart-modal-bar">
+        <div class="chart-modal-tabs" id="chart-modal-tabs"></div>
+        <div class="chart-modal-tools">
+          <button class="chart-tool tg" id="tg-ma" title="Medias móviles 50 / 200">MA</button>
+          <button class="chart-tool tg" id="tg-bb" title="Bandas de Bollinger (20, 2σ)">BB</button>
+          <button class="chart-tool tg" id="tg-sr" title="Soporte / resistencia automáticos">S/R</button>
+          <button class="chart-tool tg" id="tg-rsi" title="RSI 14">RSI</button>
+          <button class="chart-tool tg" id="tg-macd" title="MACD (12, 26, 9)">MACD</button>
+          <button class="chart-tool tg" id="tg-alerts" title="Líneas de tus alertas">⚑</button>
+          <select class="chart-cmp" id="chart-cmp" title="Comparar con otra moneda"><option value="">⇄ Comparar…</option></select>
+          <button class="chart-tool" id="chart-bt" title="Backtest de la estrategia">⏱ BT</button>
+          <button class="chart-tool" id="chart-reset" title="Restablecer zoom">⤺</button>
+        </div>
+      </div>
+      <div class="chart-canvas-wrap" id="chart-canvas-wrap">
+        <canvas id="chart-canvas"></canvas>
+        <div class="chart-readout" id="chart-readout" hidden></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Backtest ====== -->
+  <div class="modal" id="modal-backtest" hidden>
+    <div class="modal-backdrop" data-close="modal-backtest"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Backtest">
+      <div class="modal-head">
+        <h3>BACKTEST · 1 AÑO</h3>
+        <button class="modal-x" data-close="modal-backtest" aria-label="Cerrar">×</button>
+      </div>
+      <div class="bt-coin" id="bt-coin">—</div>
+      <div class="bt-out" id="bt-out"></div>
+      <p class="bt-note">Simulación simplificada de tu escalera de alertas (compra por tramos en tus niveles de COMPRA, vende todo al primer objetivo de VENTA, repite) sobre velas diarias del último año, con tu comisión configurada. Asume llenado exacto en cada nivel. <b>Es orientativo, no es garantía ni asesoría.</b></p>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Calculadora de ganancia neta ====== -->
+  <div class="modal" id="modal-calc" hidden>
+    <div class="modal-backdrop" data-close="modal-calc"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Calculadora de ganancia neta">
+      <div class="modal-head">
+        <h3>GANANCIA NETA</h3>
+        <button class="modal-x" data-close="modal-calc" aria-label="Cerrar">×</button>
+      </div>
+      <div class="calc-coin" id="calc-coin">—</div>
+      <div class="field">
+        <label>CAPITAL A INVERTIR (MXN)</label>
+        <div class="price-input"><span class="price-prefix">$</span><input id="calc-cap" type="number" step="any" placeholder="500" /></div>
+      </div>
+      <div class="calc-grid">
+        <div class="field"><label>COMPRA (USD)</label><div class="price-input"><span class="price-prefix">$</span><input id="calc-buy" type="number" step="any" /></div></div>
+        <div class="field"><label>VENTA (USD)</label><div class="price-input"><span class="price-prefix">$</span><input id="calc-sell" type="number" step="any" /></div></div>
+      </div>
+      <div class="field">
+        <label>COMISIÓN POR LADO (%)</label>
+        <div class="price-input"><span class="price-prefix">%</span><input id="calc-fee" type="number" step="any" /></div>
+      </div>
+      <div class="calc-out" id="calc-out"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Auto-trading / Bitso ====== -->
+  <div class="modal" id="modal-trading" hidden>
+    <div class="modal-backdrop" data-close="modal-trading"></div>
+    <div class="modal-card trading-card" role="dialog" aria-modal="true" aria-label="Auto-trading">
+      <div class="modal-head">
+        <h3>⚡ AUTO-TRADING · BITSO</h3>
+        <button class="modal-x" data-close="modal-trading" aria-label="Cerrar">×</button>
+      </div>
+
+      <div class="arm-bar" id="arm-bar">
+        <div class="arm-info">
+          <div class="arm-title" id="arm-title">DESARMADO</div>
+          <div class="arm-sub" id="arm-sub">Ninguna orden real se enviará</div>
+        </div>
+        <button class="arm-btn" id="arm-btn">ARMAR</button>
+      </div>
+
+      <div class="tr-section">
+        <div class="tr-h">CONEXIÓN BITSO <span class="conn-pill" id="bitso-conn">desconectado</span></div>
+        <div class="tr-fields">
+          <input id="bitso-key" class="text-input" type="text" placeholder="API Key" autocomplete="off" spellcheck="false" />
+          <input id="bitso-secret" class="text-input" type="password" placeholder="API Secret" autocomplete="off" spellcheck="false" />
+          <label class="tr-check"><input type="checkbox" id="bitso-persist" checked /> Recordar en este equipo (cifrado con el SO)</label>
+          <div class="tr-row2">
+            <button class="btn btn-primary" id="bitso-connect">CONECTAR</button>
+            <button class="btn btn-ghost" id="bitso-load">Usar guardadas</button>
+            <button class="btn btn-ghost" id="bitso-disconnect">Desconectar</button>
+          </div>
+          <div class="tr-hint" id="bitso-msg">Crea una llave <b>solo-trading</b>: activa “Place orders” + “View balances”, deja “Make withdrawals” APAGADO.</div>
+        </div>
+        <div class="bal-list" id="bitso-balances"></div>
+      </div>
+
+      <div class="tr-section">
+        <div class="tr-h">MODO</div>
+        <div class="seg seg-wrap" id="tr-mode">
+          <button type="button" class="seg-btn active" data-mode="off">Apagado</button>
+          <button type="button" class="seg-btn" data-mode="semi">Semi (confirmar)</button>
+          <button type="button" class="seg-btn" data-mode="auto">Automático</button>
+          <button type="button" class="seg-btn" data-mode="sellauto">Solo venta auto</button>
+        </div>
+        <label class="toggle-row tr-toggle">
+          <div><div class="toggle-title">Simulación (dry-run)</div><div class="toggle-desc">No envía órdenes reales: solo registra y avisa. Déjalo encendido hasta que confíes.</div></div>
+          <span class="switch"><input type="checkbox" id="tr-dry" checked /><span class="slider"></span></span>
+        </label>
+      </div>
+
+      <div class="tr-section">
+        <div class="tr-h">CANDADOS</div>
+        <div class="tr-grid">
+          <div class="field"><label>TOPE POR OPERACIÓN (MXN)</label><div class="price-input"><span class="price-prefix">$</span><input id="tr-max" type="number" step="any" /></div></div>
+          <div class="field"><label>TOPE DIARIO DE COMPRA (MXN)</label><div class="price-input"><span class="price-prefix">$</span><input id="tr-daily" type="number" step="any" /></div></div>
+          <div class="field"><label>MÍNIMO POR ORDEN (MXN)</label><div class="price-input"><span class="price-prefix">$</span><input id="tr-min" type="number" step="any" /></div></div>
+          <div class="field"><label>ENFRIAMIENTO (SEG)</label><div class="price-input"><span class="price-prefix">⏱</span><input id="tr-cooldown" type="number" step="any" /></div></div>
+          <div class="field"><label>MONTO POR COMPRA (MXN)</label><div class="price-input"><span class="price-prefix">$</span><input id="tr-buy" type="number" step="any" /></div></div>
+          <div class="field"><label>VENDER % DE TU POSICIÓN</label><div class="price-input"><span class="price-prefix">%</span><input id="tr-sellpct" type="number" step="any" /></div></div>
+        </div>
+      </div>
+
+      <div class="tr-section">
+        <div class="tr-h">PROTECCIÓN Y ESTRATEGIA</div>
+        <div class="tr-grid">
+          <div class="field"><label>STOP-LOSS HOLGADO (%)</label><div class="price-input"><span class="price-prefix">%</span><input id="tr-sl" type="number" step="any" /></div></div>
+          <div class="field"><label>RE-ARMAR ALERTAS A (%)</label><div class="price-input"><span class="price-prefix">%</span><input id="tr-rearm" type="number" step="any" /></div></div>
+        </div>
+        <label class="toggle-row tr-toggle">
+          <div><div class="toggle-title">Re-armado automático (trading recurrente)</div><div class="toggle-desc">Vuelve a armar cada nivel cuando el precio se aleja, para operar el mismo nivel día tras día.</div></div>
+          <span class="switch"><input type="checkbox" id="tr-autorearm" /><span class="slider"></span></span>
+        </label>
+        <button class="btn btn-primary btn-block" id="open-strategy">👁 VER ESTRATEGIA EN VIVO</button>
+      </div>
+
+      <div class="tr-section">
+        <div class="tr-h">NOTIFICACIONES TELEGRAM (opcional)</div>
+        <div class="tr-fields">
+          <input id="tg-token" class="text-input" type="password" placeholder="Bot token (de @BotFather)" autocomplete="off" />
+          <input id="tg-chat" class="text-input" type="text" placeholder="Chat ID" autocomplete="off" />
+          <div class="tr-row2"><button class="btn btn-ghost" id="tg-test">Probar</button><span class="tr-hint" id="tg-msg"></span></div>
+          <div class="tr-hint">En modo <b>Semi</b> recibirás botones <b>✅ Aprobar / ❌ Rechazar</b> en Telegram para autorizar cada orden a distancia (o desde la app; lo que pase primero gana). Usa un <b>bot dedicado</b> — Telegram solo permite un lector de mensajes por bot.</div>
+        </div>
+      </div>
+
+      <div class="tr-section">
+        <div class="tr-h">BITÁCORA <span class="tr-log-tools"><button class="chart-tool" id="log-open">📂 Carpeta</button><button class="chart-tool" id="log-export">⬇ Exportar</button></span></div>
+        <div class="tr-log" id="tr-log"></div>
+        <div class="tr-hint" style="margin-top:8px">Alertas, órdenes, errores y conexión se guardan en disco automáticamente (JSONL diario) para análisis posterior.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Estrategia observable ====== -->
+  <div class="modal" id="modal-strategy" hidden>
+    <div class="modal-backdrop" data-close="modal-strategy"></div>
+    <div class="modal-card strategy-card" role="dialog" aria-modal="true" aria-label="Estrategia en vivo">
+      <div class="modal-head">
+        <h3>👁 ESTRATEGIA EN VIVO</h3>
+        <button class="modal-x" data-close="modal-strategy" aria-label="Cerrar">×</button>
+      </div>
+      <div class="strategy-body" id="strategy-body"></div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Confirmar orden ====== -->
+  <div class="modal" id="modal-confirm" hidden>
+    <div class="modal-backdrop" data-close="modal-confirm"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Confirmar orden">
+      <div class="modal-head">
+        <h3>CONFIRMAR ORDEN</h3>
+        <button class="modal-x" data-close="modal-confirm" aria-label="Cerrar">×</button>
+      </div>
+      <div class="cf-body" id="cf-body"></div>
+      <div class="cf-actions">
+        <button class="btn btn-ghost" id="cf-cancel" data-close="modal-confirm">Cancelar</button>
+        <button class="btn btn-primary" id="cf-go">ENVIAR A BITSO</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== MODAL: Ajustes ====== -->
+  <div class="modal" id="modal-settings" hidden>
+    <div class="modal-backdrop" data-close="modal-settings"></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Ajustes">
+      <div class="modal-head">
+        <h3>AJUSTES</h3>
+        <button class="modal-x" data-close="modal-settings" aria-label="Cerrar">×</button>
+      </div>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">Notificaciones del sistema</div>
+          <div class="toggle-desc">Avisos nativos de Windows al saltar una alerta.</div>
+        </div>
+        <span class="switch"><input type="checkbox" id="set-notify" checked /><span class="slider"></span></span>
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">Sonido de alerta</div>
+          <div class="toggle-desc">Tono ascendente para comprar, descendente para vender.</div>
+        </div>
+        <span class="switch"><input type="checkbox" id="set-sound" checked /><span class="slider"></span></span>
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">Modo Trading Diario</div>
+          <div class="toggle-desc">Rango 24h, niveles de compra/venta y break-even por comisión en cada tarjeta.</div>
+        </div>
+        <span class="switch"><input type="checkbox" id="set-trade" checked /><span class="slider"></span></span>
+      </label>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">Comisión por operación</div>
+          <div class="toggle-desc">Por lado. Bitso Alpha límite ≈ 0.60% · instant / app simple ≈ 0.78–1.0%.</div>
+        </div>
+        <div class="fee-input"><input type="number" step="any" id="set-fee" /><span>%</span></div>
+      </div>
+
+      <div class="settings-foot">
+        <p>Datos de mercado en vivo vía Binance (público, sin clave). El oráculo solo sugiere; las decisiones son tuyas.</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
